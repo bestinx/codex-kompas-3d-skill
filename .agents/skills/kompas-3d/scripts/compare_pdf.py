@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import sys
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass
@@ -191,7 +192,7 @@ def main() -> int:
         report_path = args.out / "report.json"
         report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, pdfium.PdfiumError) as exc:
-        print(f"PDF comparison failed: {exc}")
+        print(f"PDF comparison failed: {exc}", file=sys.stderr)
         return 2
 
     issues_found = bool(report["issues"] or any(page["issues"] for page in report["pages"]))
@@ -200,4 +201,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="backslashreplace")
     raise SystemExit(main())
