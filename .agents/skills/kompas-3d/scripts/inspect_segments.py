@@ -63,17 +63,14 @@ def document_state(document, expected: Path) -> dict:
     return {"path": str(expected), "unsaved_changes": bool(document.Changed)}
 
 
-def capture_active(expected: Path) -> dict:
+def connect_running():
     if sys.platform != "win32":
-        raise ValueError("Capture requires native Windows Python with KOMPAS-3D.")
-    if expected.suffix.lower() not in {".cdw", ".frw"}:
-        raise ValueError("--doc must point to a saved CDW or FRW.")
-    expected = expected.resolve(strict=True)
+        raise ValueError("KOMPAS-3D COM requires native Windows Python.")
     try:
         import pythoncom
         from win32com.client import GetActiveObject, gencache
     except ImportError as exc:
-        raise ValueError("Capture requires pywin32 in the active Python environment.") from exc
+        raise ValueError("KOMPAS-3D COM requires pywin32 in the active Python environment.") from exc
 
     try:
         api = gencache.EnsureModule(API7_TYPELIB, 0, 1, 0)
@@ -84,7 +81,21 @@ def capture_active(expected: Path) -> dict:
             active_api5 = GetActiveObject("Kompas.Application.5")
             api5 = gencache.EnsureModule(API5_TYPELIB, 0, 1, 0)
             active = query_interface(api5.KompasObject, active_api5, dispatch_iid).ksGetApplication7()
-        app = query_interface(api.IApplication, active, dispatch_iid)
+        return query_interface(api.IApplication, active, dispatch_iid), api, dispatch_iid
+    except (pythoncom.com_error, AttributeError, TypeError) as exc:
+        raise ValueError(
+            f"API 7 connection unavailable. Check the running KOMPAS-3D session and its SDK: {exc}"
+        ) from exc
+
+
+def capture_active(expected: Path) -> dict:
+    if expected.suffix.lower() not in {".cdw", ".frw"}:
+        raise ValueError("--doc must point to a saved CDW or FRW.")
+    expected = expected.resolve(strict=True)
+    app, api, dispatch_iid = connect_running()
+    import pythoncom
+
+    try:
         document = app.ActiveDocument
         state = document_state(document, expected)
         views = read_views(document, api, dispatch_iid)
