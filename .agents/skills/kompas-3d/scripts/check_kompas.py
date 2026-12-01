@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from inspect_segments import connect_running, query_interface
+from inspect_segments import connect_running, document_state, query_interface
 
 
 DOCUMENT_DRAWING = 1  # DocumentTypeEnum.ksDocumentDrawing
@@ -47,8 +47,11 @@ def create_square(documents, api, dispatch_iid, output: Path) -> None:
     if lines.Count != previous_count + len(SQUARE):
         raise ValueError("The drawing does not contain the expected four new segments.")
     check_output(output)
-    if not document.SaveAs(str(output)) or not output.is_file() or not output.stat().st_size:
+    saved = document.SaveAs(str(output))
+    if (saved is not None and not saved) or not output.is_file() or not output.stat().st_size:
         raise ValueError("KOMPAS-3D did not confirm that the test CDW was saved.")
+    if document_state(document, output)["unsaved_changes"]:
+        raise ValueError("The test drawing still has unsaved changes.")
 
 
 def main() -> int:
