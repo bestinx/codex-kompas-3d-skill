@@ -1,4 +1,4 @@
-"""Export a saved KOMPAS-3D CDW to one PDF through the native Pdf2d converter."""
+"""Export a saved KOMPAS-3D CDW or SPW to one PDF through the native Pdf2d converter."""
 
 import argparse
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 from inspect_segments import connect_running, query_interface
 
 
-PDF_EXPORT_COMMAND = 0  # PDF2D registration in KOMPAS-3D v24.
+PDF_EXPORT_COMMAND = 0  # Verified with saved CDW and SPW files in KOMPAS-3D v24.
 ALL_PAGES = 0
 
 
@@ -68,7 +68,7 @@ def export_pdf(source: Path, output: Path, library: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--doc", type=Path, required=True, help="saved input CDW")
+    parser.add_argument("--doc", type=Path, required=True, help="saved input CDW or SPW")
     parser.add_argument("--out", type=Path, required=True, help="new output PDF")
     parser.add_argument("--converter", type=Path, help="path to Pdf2d.dll from the running KOMPAS-3D version")
     args = parser.parse_args()
@@ -82,8 +82,8 @@ def main() -> int:
     try:
         source = args.doc.resolve(strict=True)
         output = args.out.parent.resolve(strict=True) / args.out.name
-        if not source.is_file() or source.suffix.lower() != ".cdw":
-            raise ValueError("--doc must point to a saved CDW file.")
+        if not source.is_file() or source.suffix.lower() not in {".cdw", ".spw"}:
+            raise ValueError("--doc must point to a saved CDW or SPW file.")
         if output.suffix.lower() != ".pdf":
             raise ValueError("--out must end in .pdf.")
         if output.exists() or output.is_symlink():
